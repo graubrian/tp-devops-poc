@@ -53,5 +53,17 @@ jobs:
           context: .
           target: prod
           push: false
+          load: true
+          tags: tp-devops-api:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # si la imagen de producción quedara corriendo como root, el PR no se integra
+      - name: Verificar usuario no root
+        run: |
+          USUARIO=$(docker image inspect -f '{{.Config.User}}' tp-devops-api:ci)
+          echo "La imagen corre como: ${USUARIO:-root}"
+          if [ -z "$USUARIO" ] || [ "$USUARIO" = "root" ] || [ "$USUARIO" = "0" ]; then
+            echo "::error::La imagen de producción corre como root"
+            exit 1
+          fi
+          docker run --rm --entrypoint whoami tp-devops-api:ci
